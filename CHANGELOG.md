@@ -1,11 +1,11 @@
-# Änderungen
+# Changelog
 
 ## 0.1.0
 
-### Hinzugefügt
+### Added
 
-- Lokale JSON-API-v2-Anbindung für sonnenBatterien mit Einrichtung über die Home-Assistant-Oberfläche auf Deutsch und Englisch.
-- Sensoren für Ladezustand, Leistung, Energiezähler, Ladegrenzen und Gerätediagnose.
-- Optionale Schreibsteuerung für Netzladen, Entladesperre und Rückkehr in den pro Batterie konfigurierten Automatikmodus.
-- Netzlade-Sollwert anhand der Wechselrichterleistung, begrenzt durch das konfigurierte Leistungslimit.
-- Separate Aktion und Schaltfläche für den Ladestopp mit gehaltener Entladesperre sowie Rückmeldungen über Netzladeanforderung und Entladesperre.
+- Local JSON API v2 integration for sonnenBatterie, with setup through the Home Assistant UI in English and German.
+- Sensors for state of charge, power, energy counters, charging limits and device diagnostics.
+- Optional controls for grid charging, discharge hold and resuming the automatic mode configured for each battery.
+- A grid charging setpoint based on the inverter rating and capped by the configured power limit.
+- A dedicated action and button to stop grid charging while keeping discharge on hold, plus feedback sensors for the grid charging request and discharge hold.
