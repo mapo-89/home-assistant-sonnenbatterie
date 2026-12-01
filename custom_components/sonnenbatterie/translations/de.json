@@ -1,0 +1,306 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "sonnenBatterie verbinden",
+        "description": "Aktiviere im Batterie-Dashboard unter Software-Integration den Lesezugriff für die JSON-API.",
+        "data": {
+          "host": "IP-Adresse oder Hostname der Batterie",
+          "token": "Token der lokalen API"
+        }
+      },
+      "reconfigure": {
+        "title": "Batterieverbindung ändern",
+        "data": {
+          "host": "IP-Adresse oder Hostname der Batterie",
+          "token": "Token der lokalen API"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Batterie-Zugang erneuern",
+        "data": {
+          "token": "Token der lokalen API"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Gib eine IP-Adresse oder einen Hostnamen ein.",
+      "invalid_auth": "Prüfe den API-Token und die Lesefreigabe.",
+      "cannot_connect": "Der Speicher hat keine gültigen API-v2-Daten geliefert."
+    },
+    "abort": {
+      "already_configured": "Diese Adresse ist bereits eingerichtet.",
+      "reconfigure_successful": "Verbindung aktualisiert.",
+      "reauth_successful": "Zugang aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Abfrage und Steuerung",
+        "data": {
+          "scan_interval": "Abfrageintervall (s)",
+          "enable_write": "Gerätesteuerung aktivieren",
+          "power_limit": "Maximaler Sollwert für Laden oder Entladen (W)",
+          "automatic_mode": "Automatikmodus für die Rückkehr"
+        },
+        "data_description": {
+          "power_limit": "Verwende einen Grenzwert, den Speicher und Anlage unterstützen."
+        }
+      }
+    },
+    "error": {
+      "power_limit_required": "Gib zum Aktivieren der Steuerung einen positiven Leistungsgrenzwert ein."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "state_of_charge": {
+        "name": "Nutzbarer Ladezustand"
+      },
+      "raw_state_of_charge": {
+        "name": "Technischer Ladezustand"
+      },
+      "backup_buffer": {
+        "name": "Notstromreserve"
+      },
+      "battery_power": {
+        "name": "Speicherleistung"
+      },
+      "charge_power": {
+        "name": "Ladeleistung"
+      },
+      "discharge_power": {
+        "name": "Entladeleistung"
+      },
+      "solar_power": {
+        "name": "PV-Leistung"
+      },
+      "house_power": {
+        "name": "Hausverbrauch"
+      },
+      "grid_power": {
+        "name": "Netzleistung"
+      },
+      "grid_import_power": {
+        "name": "Netzbezug"
+      },
+      "grid_export_power": {
+        "name": "Netzeinspeisung"
+      },
+      "charged_energy": {
+        "name": "Geladene Energie"
+      },
+      "discharged_energy": {
+        "name": "Entladene Energie"
+      },
+      "remaining_energy": {
+        "name": "Verfügbare Speicherenergie"
+      },
+      "full_charge_energy": {
+        "name": "Energie bei voller Ladung"
+      },
+      "system_status": {
+        "name": "Systemstatus"
+      },
+      "operating_mode_code": {
+        "name": "Betriebsmodus-Code"
+      },
+      "grid_frequency": {
+        "name": "Netzfrequenz"
+      },
+      "ac_voltage": {
+        "name": "AC-Spannung"
+      },
+      "battery_voltage": {
+        "name": "Batteriespannung"
+      },
+      "battery_current": {
+        "name": "Batteriestrom"
+      },
+      "state_of_health": {
+        "name": "Batteriegesundheit"
+      },
+      "max_cell_temperature": {
+        "name": "Höchste Zelltemperatur"
+      },
+      "inverter_temperature": {
+        "name": "Wechselrichtertemperatur"
+      },
+      "cycle_count": {
+        "name": "Ladezyklen"
+      },
+      "max_inverter_power": {
+        "name": "Maximale Wechselrichterleistung"
+      },
+      "inverter_ac_import_limit": {
+        "name": "AC-Aufnahmelimit des Wechselrichters"
+      },
+      "battery_charge_current_limit": {
+        "name": "Batterieladestromgrenze"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Lädt"
+      },
+      "discharging": {
+        "name": "Entlädt"
+      },
+      "discharge_blocked": {
+        "name": "Entladung gesperrt"
+      },
+      "grid_charge_requested": {
+        "name": "Netzladeanforderung aktiv"
+      },
+      "discharge_hold_requested": {
+        "name": "Manuelle Entladesperre aktiv"
+      }
+    },
+    "select": {
+      "operating_mode": {
+        "name": "Betriebsmodus",
+        "state": {
+          "manual": "Manuell",
+          "self_consumption": "Eigenverbrauch",
+          "extension": "Erweiterungsmodus",
+          "time_of_use": "Zeitabhängiger Betrieb",
+          "automatic_optimization": "Automatische Optimierung"
+        }
+      }
+    },
+    "button": {
+      "start_grid_charging": {
+        "name": "Netzladen starten"
+      },
+      "stop_grid_charging": {
+        "name": "Netzladen stoppen"
+      },
+      "start_discharge": {
+        "name": "Entladung starten"
+      },
+      "stop_discharge": {
+        "name": "Entladung stoppen"
+      },
+      "stop_grid_charging_keep_hold": {
+        "name": "Netzladen stoppen und Entladesperre halten"
+      }
+    },
+    "number": {
+      "grid_charging_setpoint": {
+        "name": "Netzlade-Sollwert"
+      }
+    }
+  },
+  "services": {
+    "refresh": {
+      "name": "Aktualisieren",
+      "description": "Messwerte erneut abrufen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Batterie-Konfigurationseintrag"
+        }
+      }
+    },
+    "set_operating_mode": {
+      "name": "Betriebsmodus einstellen",
+      "description": "Betriebsmodus ändern und Rückmeldung prüfen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Batterie-Konfigurationseintrag"
+        },
+        "mode": {
+          "name": "Betriebsmodus"
+        }
+      }
+    },
+    "set_power": {
+      "name": "Speicherleistung einstellen",
+      "description": "Einen Lade- oder Entladesollwert senden. Positive Leistung erfordert den manuellen Modus.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Batterie-Konfigurationseintrag"
+        },
+        "direction": {
+          "name": "Richtung"
+        },
+        "watts": {
+          "name": "Leistung"
+        }
+      }
+    },
+    "stop": {
+      "name": "Sollwerte zurücksetzen",
+      "description": "Null Watt für Laden und Entladen senden.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Batterie-Konfigurationseintrag"
+        }
+      }
+    },
+    "start_grid_charging": {
+      "name": "Netzladen starten",
+      "description": "In den manuellen Modus wechseln und die gewünschte Ladeleistung senden.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Batterie-Konfigurationseintrag"
+        },
+        "watts": {
+          "name": "Ladeleistung"
+        }
+      }
+    },
+    "stop_grid_charging": {
+      "name": "Netzladen stoppen",
+      "description": "Das manuelle Netzladen beenden und zum Automatikbetrieb zurückkehren.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Batterie-Konfigurationseintrag"
+        },
+        "mode": {
+          "name": "Automatikmodus",
+          "description": "Optional. Ohne Angabe gilt der Automatikmodus aus den Geräteoptionen."
+        }
+      }
+    },
+    "start_discharge": {
+      "name": "Entladung starten",
+      "description": "Entladung nach Bedarf wieder freigeben und zum Automatikbetrieb zurückkehren.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Batterie-Konfigurationseintrag"
+        },
+        "mode": {
+          "name": "Automatikmodus",
+          "description": "Optional. Ohne Angabe gilt der Automatikmodus aus den Geräteoptionen."
+        }
+      }
+    },
+    "stop_discharge": {
+      "name": "Entladung stoppen",
+      "description": "In den manuellen Modus wechseln und die Entladeleistung auf null setzen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Batterie-Konfigurationseintrag"
+        }
+      }
+    },
+    "stop_grid_charging_keep_hold": {
+      "name": "Netzladen stoppen und Entladesperre halten",
+      "description": "Das Netzladen im manuellen Modus beenden und die Entladesperre halten.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Batterie-Konfigurationseintrag"
+        }
+      }
+    }
+  },
+  "selector": {
+    "automatic_mode": {
+      "options": {
+        "self_consumption": "Eigenverbrauch",
+        "automatic_optimization": "Automatische Optimierung"
+      }
+    }
+  }
+}

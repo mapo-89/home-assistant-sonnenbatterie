@@ -1,0 +1,81 @@
+refresh:
+  fields:
+    config_entry_id:
+      selector: &entry
+        config_entry:
+          integration: sonnenbatterie
+set_operating_mode:
+  fields:
+    config_entry_id:
+      selector: *entry
+    mode:
+      required: true
+      selector:
+        select:
+          options:
+            - manual
+            - self_consumption
+            - extension
+            - time_of_use
+            - automatic_optimization
+set_power:
+  fields:
+    config_entry_id:
+      selector: *entry
+    direction:
+      required: true
+      selector:
+        select:
+          options:
+            - charge
+            - discharge
+    watts:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: 1
+          mode: box
+          unit_of_measurement: W
+stop:
+  fields:
+    config_entry_id:
+      selector: *entry
+start_grid_charging:
+  fields:
+    config_entry_id:
+      selector: *entry
+    watts:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 100000
+          step: 1
+          mode: box
+          unit_of_measurement: W
+stop_grid_charging:
+  fields:
+    config_entry_id:
+      selector: *entry
+    mode: &automatic_mode
+      selector:
+        select:
+          translation_key: automatic_mode
+          options:
+            - self_consumption
+            - automatic_optimization
+stop_grid_charging_keep_hold:
+  fields:
+    config_entry_id:
+      selector: *entry
+start_discharge:
+  fields:
+    config_entry_id:
+      selector: *entry
+    mode: *automatic_mode
+stop_discharge:
+  fields:
+    config_entry_id:
+      selector: *entry

@@ -1,0 +1,306 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect sonnenBatterie",
+        "description": "Enable the JSON read API under Software Integration in the battery dashboard.",
+        "data": {
+          "host": "Battery IP address or hostname",
+          "token": "Local API token"
+        }
+      },
+      "reconfigure": {
+        "title": "Update battery connection",
+        "data": {
+          "host": "Battery IP address or hostname",
+          "token": "Local API token"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Renew battery authentication",
+        "data": {
+          "token": "Local API token"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Enter an IP address or hostname.",
+      "invalid_auth": "Check the API token and read permission.",
+      "cannot_connect": "The battery did not return valid v2 data."
+    },
+    "abort": {
+      "already_configured": "This address is already configured.",
+      "reconfigure_successful": "Connection updated.",
+      "reauth_successful": "Authentication updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Polling and control",
+        "data": {
+          "scan_interval": "Polling interval (s)",
+          "enable_write": "Enable device control",
+          "power_limit": "Maximum charge or discharge setpoint (W)",
+          "automatic_mode": "Automatic mode to resume"
+        },
+        "data_description": {
+          "power_limit": "Use a limit supported by the battery and installation."
+        }
+      }
+    },
+    "error": {
+      "power_limit_required": "Enter a positive power limit to enable control."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "state_of_charge": {
+        "name": "State of charge"
+      },
+      "raw_state_of_charge": {
+        "name": "Raw state of charge"
+      },
+      "backup_buffer": {
+        "name": "Backup reserve"
+      },
+      "battery_power": {
+        "name": "Battery power"
+      },
+      "charge_power": {
+        "name": "Charge power"
+      },
+      "discharge_power": {
+        "name": "Discharge power"
+      },
+      "solar_power": {
+        "name": "Solar power"
+      },
+      "house_power": {
+        "name": "House consumption"
+      },
+      "grid_power": {
+        "name": "Grid power"
+      },
+      "grid_import_power": {
+        "name": "Grid import power"
+      },
+      "grid_export_power": {
+        "name": "Grid export power"
+      },
+      "charged_energy": {
+        "name": "Charged energy"
+      },
+      "discharged_energy": {
+        "name": "Discharged energy"
+      },
+      "remaining_energy": {
+        "name": "Remaining energy"
+      },
+      "full_charge_energy": {
+        "name": "Full charge energy"
+      },
+      "system_status": {
+        "name": "System status"
+      },
+      "operating_mode_code": {
+        "name": "Operating mode code"
+      },
+      "grid_frequency": {
+        "name": "Grid frequency"
+      },
+      "ac_voltage": {
+        "name": "AC voltage"
+      },
+      "battery_voltage": {
+        "name": "Battery voltage"
+      },
+      "battery_current": {
+        "name": "Battery current"
+      },
+      "state_of_health": {
+        "name": "State of health"
+      },
+      "max_cell_temperature": {
+        "name": "Maximum cell temperature"
+      },
+      "inverter_temperature": {
+        "name": "Inverter temperature"
+      },
+      "cycle_count": {
+        "name": "Charge cycles"
+      },
+      "max_inverter_power": {
+        "name": "Maximum inverter power"
+      },
+      "inverter_ac_import_limit": {
+        "name": "Inverter AC import limit"
+      },
+      "battery_charge_current_limit": {
+        "name": "Battery charge current limit"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Charging"
+      },
+      "discharging": {
+        "name": "Discharging"
+      },
+      "discharge_blocked": {
+        "name": "Discharge blocked"
+      },
+      "grid_charge_requested": {
+        "name": "Grid charging request active"
+      },
+      "discharge_hold_requested": {
+        "name": "Manual discharge hold active"
+      }
+    },
+    "select": {
+      "operating_mode": {
+        "name": "Operating mode",
+        "state": {
+          "manual": "Manual",
+          "self_consumption": "Self-consumption",
+          "extension": "Extension",
+          "time_of_use": "Time of use",
+          "automatic_optimization": "Automatic optimization"
+        }
+      }
+    },
+    "button": {
+      "start_grid_charging": {
+        "name": "Start grid charging"
+      },
+      "stop_grid_charging": {
+        "name": "Stop grid charging"
+      },
+      "start_discharge": {
+        "name": "Resume automatic discharge"
+      },
+      "stop_discharge": {
+        "name": "Stop discharge"
+      },
+      "stop_grid_charging_keep_hold": {
+        "name": "Stop grid charging and keep discharge hold"
+      }
+    },
+    "number": {
+      "grid_charging_setpoint": {
+        "name": "Grid charging setpoint"
+      }
+    }
+  },
+  "services": {
+    "refresh": {
+      "name": "Refresh",
+      "description": "Request a fresh battery snapshot.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Battery config entry"
+        }
+      }
+    },
+    "set_operating_mode": {
+      "name": "Set operating mode",
+      "description": "Change the operating mode and verify the battery response.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Battery config entry"
+        },
+        "mode": {
+          "name": "Operating mode"
+        }
+      }
+    },
+    "set_power": {
+      "name": "Set battery power",
+      "description": "Send a charge or discharge setpoint. Nonzero power requires manual mode.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Battery config entry"
+        },
+        "direction": {
+          "name": "Direction"
+        },
+        "watts": {
+          "name": "Power"
+        }
+      }
+    },
+    "stop": {
+      "name": "Clear setpoints",
+      "description": "Send zero for charging and discharging.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Battery config entry"
+        }
+      }
+    },
+    "start_grid_charging": {
+      "name": "Start grid charging",
+      "description": "Switch to manual mode and send the requested charging power.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Battery config entry"
+        },
+        "watts": {
+          "name": "Charge power"
+        }
+      }
+    },
+    "stop_grid_charging": {
+      "name": "Stop grid charging",
+      "description": "End manual charging by returning to automatic operation.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Battery config entry"
+        },
+        "mode": {
+          "name": "Automatic operating mode",
+          "description": "Optional. Defaults to the automatic mode from the device options."
+        }
+      }
+    },
+    "start_discharge": {
+      "name": "Resume automatic discharge",
+      "description": "Resume demand-based discharge by returning to automatic operation.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Battery config entry"
+        },
+        "mode": {
+          "name": "Automatic operating mode",
+          "description": "Optional. Defaults to the automatic mode from the device options."
+        }
+      }
+    },
+    "stop_discharge": {
+      "name": "Stop discharge",
+      "description": "Switch to manual mode and set discharge power to zero.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Battery config entry"
+        }
+      }
+    },
+    "stop_grid_charging_keep_hold": {
+      "name": "Stop grid charging and keep discharge hold",
+      "description": "End grid charging in manual mode while keeping discharge on hold.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Battery config entry"
+        }
+      }
+    }
+  },
+  "selector": {
+    "automatic_mode": {
+      "options": {
+        "self_consumption": "Self-consumption",
+        "automatic_optimization": "Automatic optimization"
+      }
+    }
+  }
+}
