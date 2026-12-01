@@ -30,16 +30,16 @@ An unofficial Home Assistant custom integration for monitoring and controlling a
 
 ## Installation
 
-### Manual installation
-
-1. Download this repository using your GitHub account.
-2. Copy `custom_components/sonnenbatterie` to the `custom_components` directory in your Home Assistant configuration.
-3. Restart Home Assistant.
-4. Go to **Settings → Devices & services → Add integration** and select **sonnenBatterie**.
-
 ### Home Assistant Marketplace
 
-Use manual installation while this repository is private. If the repository becomes public, use the button above to add it to the Marketplace as a custom repository of type **Integration**. [Home Assistant Marketplace documentation](https://www.home-assistant.io/integrations/marketplace/)
+Use the Marketplace button above to add this repository as a custom **Integration**, then install **sonnenBatterie**. Restart Home Assistant and go to **Settings → Devices & services → Add integration** to set it up. [Home Assistant Marketplace documentation](https://www.home-assistant.io/integrations/marketplace/)
+
+### Manual installation
+
+1. Download `sonnenbatterie.zip` from the [latest GitHub release](https://github.com/mapo-89/home-assistant-sonnenbatterie/releases/latest).
+2. Extract the archive into your Home Assistant configuration directory so that `custom_components/sonnenbatterie/manifest.json` is in place.
+3. Restart Home Assistant.
+4. Go to **Settings → Devices & services → Add integration** and select **sonnenBatterie**.
 
 ## Configuration
 
