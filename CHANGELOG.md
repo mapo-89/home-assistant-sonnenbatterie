@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+### Fixed
+
+- Retry temporary HTTP 401 and 403 responses during polling after 1, 5 and 10 minutes, automatically resuming when authentication succeeds.
+- Request reauthentication after repeated rejection and reliably reload the integration even when the same API token is supplied again.
+- Avoid optional API requests when the primary authenticated request fails and include HTTP status codes or connection error types in diagnostic messages.
+
 ## 0.1.0
 
 ### Added
