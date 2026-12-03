@@ -24,6 +24,7 @@ from .const import (
 from .energy import EnergyTotals, number
 
 _LOGGER = logging.getLogger(__name__)
+_AUTH_RETRY_DELAYS = (60, 300, 600)
 
 
 class SonnenCoordinator(DataUpdateCoordinator[dict]):
@@ -53,6 +54,7 @@ class SonnenCoordinator(DataUpdateCoordinator[dict]):
         self._inverter_max_watts: int | None = None
         self.grid_charging_override: int | None = None
         self._write_lock = asyncio.Lock()
+        self._auth_failures = 0
         self._store = Store[dict](hass, 1, f"{DOMAIN}.{entry.entry_id}.energy")
         self._totals = EnergyTotals()
         self._last_save = monotonic()
@@ -85,10 +87,26 @@ class SonnenCoordinator(DataUpdateCoordinator[dict]):
             data = await self.client.snapshot()
         except SonnenAuthError as err:
             self._totals.previous = None
+            if self.data is None:
+                # At startup there is no previous successful authenticated poll.
+                raise ConfigEntryAuthFailed(str(err)) from err
+            self._auth_failures += 1
+            if self._auth_failures <= len(_AUTH_RETRY_DELAYS):
+                delay = _AUTH_RETRY_DELAYS[self._auth_failures - 1]
+                if self._auth_failures == 1:
+                    _LOGGER.warning(
+                        "Battery API authentication rejected; retrying in %s seconds: %s",
+                        delay,
+                        err,
+                    )
+                raise UpdateFailed(str(err), retry_after=delay) from err
+            _LOGGER.error("Battery API authentication repeatedly rejected: %s", err)
             raise ConfigEntryAuthFailed(str(err)) from err
         except SonnenError as err:
+            self._auth_failures = 0
             self._totals.previous = None
             raise UpdateFailed(str(err)) from err
+        self._auth_failures = 0
 
         inverter_rating = number(data["rating"].get("IC_InverterMaxPower_w"))
         if inverter_rating is not None and inverter_rating >= 1:
