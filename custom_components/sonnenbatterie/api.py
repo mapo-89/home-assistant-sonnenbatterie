@@ -60,7 +60,9 @@ class SonnenClient:
                 allow_redirects=False,
             ) as response:
                 if response.status in (401, 403):
-                    raise SonnenAuthError(f"{endpoint}: access denied")
+                    raise SonnenAuthError(
+                        f"{endpoint}: access denied (HTTP {response.status})"
+                    )
                 if not 200 <= response.status < 300:
                     raise SonnenError(f"{endpoint}: HTTP {response.status}")
                 if read_json:
@@ -68,7 +70,7 @@ class SonnenClient:
                 await response.read()
         except (aiohttp.ClientError, TimeoutError, ValueError, UnicodeError) as err:
             raise SonnenError(
-                f"{endpoint}: invalid response or connection failed"
+                f"{endpoint}: invalid response or connection failed ({type(err).__name__})"
             ) from err
 
     async def get(self, endpoint: str) -> dict:
@@ -101,8 +103,9 @@ class SonnenClient:
 
     async def snapshot(self) -> dict:
         """Fetch core telemetry and any available diagnostic endpoints."""
-        latest, status, battery, inverter, rating, site_limits = await asyncio.gather(
-            self.latest(),
+        # Validate the authenticated endpoint before requesting optional data.
+        latest = await self.latest()
+        status, battery, inverter, rating, site_limits = await asyncio.gather(
             self._optional("status"),
             self._optional("battery"),
             self._optional("inverter"),

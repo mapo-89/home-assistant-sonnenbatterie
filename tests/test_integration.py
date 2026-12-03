@@ -27,6 +27,7 @@ class SonnenIntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.mode = "2"
         self.writes = []
         self.failure = None
+        self.read_failure = None
         self.power = -500
         self.inverter_rating = 4600
         self.setpoint = 0
@@ -50,6 +51,8 @@ class SonnenIntegrationTest(unittest.IsolatedAsyncioTestCase):
         if request.headers.get("Auth-Token") != "fixture-token":
             return web.Response(status=401)
         if request.method == "GET":
+            if path == "latestdata" and self.read_failure:
+                return web.Response(status=self.read_failure)
             if path in ("latestdata", "status"):
                 return web.json_response(
                     {
@@ -103,6 +106,50 @@ class SonnenIntegrationTest(unittest.IsolatedAsyncioTestCase):
 
     async def action(self, action, **data):
         await self.hass.services.async_call(DOMAIN, action, data, blocking=True)
+
+    async def test_authentication_rejection_recovers_before_reauth(self):
+        from homeassistant.exceptions import ConfigEntryAuthFailed
+        from homeassistant.helpers.update_coordinator import UpdateFailed
+
+        entry = await self.create_entry()
+        coordinator = entry.runtime_data
+        self.read_failure = 503
+        await coordinator.async_refresh()
+        self.assertFalse(coordinator.last_update_success)
+        self.assertIsInstance(coordinator.last_exception, UpdateFailed)
+
+        for status, delay in ((401, 60), (403, 300)):
+            self.read_failure = status
+            await coordinator.async_refresh()
+            self.assertFalse(coordinator.last_update_success)
+            self.assertIsInstance(coordinator.last_exception, UpdateFailed)
+            self.assertEqual(coordinator.last_exception.retry_after, delay)
+        self.read_failure = None
+        await coordinator.async_refresh()
+        self.assertTrue(coordinator.last_update_success)
+
+        self.read_failure = 401
+        for delay in (60, 300, 600):
+            await coordinator.async_refresh()
+            self.assertIsInstance(coordinator.last_exception, UpdateFailed)
+            self.assertEqual(coordinator.last_exception.retry_after, delay)
+        await coordinator.async_refresh()
+        self.assertIsInstance(coordinator.last_exception, ConfigEntryAuthFailed)
+
+        await self.hass.async_block_till_done()
+        flow = next(
+            flow
+            for flow in self.hass.config_entries.flow.async_progress()
+            if flow["handler"] == DOMAIN and flow["context"]["source"] == "reauth"
+        )
+        self.read_failure = None
+        result = await self.hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"token": "fixture-token"}
+        )
+        self.assertEqual(result["type"], "abort")
+        await self.hass.async_block_till_done()
+        self.assertIsNot(entry.runtime_data, coordinator)
+        self.assertTrue(entry.runtime_data.last_update_success)
 
     async def test_setup_read_control_and_reload(self):
         entry = await self.create_entry()

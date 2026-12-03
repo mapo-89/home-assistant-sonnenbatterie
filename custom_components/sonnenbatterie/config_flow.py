@@ -79,7 +79,13 @@ class SonnenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 ):
                     return self.async_abort(reason="already_configured")
                 if entry:
-                    return self.async_update_reload_and_abort(entry, data_updates=data)
+                    # Changed entries are reloaded by the registered listener.
+                    # Reauth with an unchanged token still needs to resume polling.
+                    needs_reload = not entry.update_listeners or entry.data == data
+                    result = self.async_update_and_abort(entry, data_updates=data)
+                    if needs_reload:
+                        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                    return result
                 return self.async_create_entry(
                     title=f"sonnenBatterie ({parse_address(data[CONF_HOST]).host})",
                     data=data,

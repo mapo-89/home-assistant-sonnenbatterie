@@ -1,6 +1,6 @@
 # Home Assistant sonnenBatterie
 
-[![Version](https://img.shields.io/badge/version-0.1.0-03a9f4.svg)](custom_components/sonnenbatterie/manifest.json)
+[![Version](https://img.shields.io/badge/version-0.1.1-03a9f4.svg)](custom_components/sonnenbatterie/manifest.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Custom%20Integration-41BDF5.svg?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
@@ -129,7 +129,7 @@ Protect your API token and Home Assistant backups. Keep access to the battery AP
 
 ## Troubleshooting
 
-- **Connection failed.** Check that Home Assistant can reach the battery, that JSON API v2 read access is enabled and that the token is correct.
+- **Connection failed.** Check that Home Assistant can reach the battery, that JSON API v2 read access is enabled and that the token is correct. During normal operation, temporary authentication rejections are retried after 1, 5 and 10 minutes before requesting reauthentication. Readings remain unavailable while the API cannot be reached; successful polling resumes automatically if the saved token works again during the retry window.
 - **Missing diagnostic reading.** In **Settings → Devices & services → Entities**, check whether the entity is disabled and whether your firmware provides the reading.
 - **Write command rejected.** Check write access, the operating mode and the configured power limit. Active sonnen services can restrict the write API.
 - **More detail needed.** Temporarily enable debug logging for `custom_components.sonnenbatterie` and redact credentials before sharing logs.
