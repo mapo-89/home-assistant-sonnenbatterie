@@ -65,6 +65,8 @@ Use **Reconfigure** to update the address or token and **Configure** to edit the
 
 Signed battery power is negative while charging and positive while discharging. In the Energy dashboard, use **Charged energy** for energy going into the battery and **Discharged energy** for energy coming out. These counters estimate AC energy from power readings. Missing samples or longer polling intervals can cause them to differ from the battery's own readings.
 
+When supported by the firmware, the device information panel displays the reported software version and serial number. The **Installed battery modules** diagnostic sensor reports the module count. These configuration values are refreshed hourly.
+
 The diagnostic sensors **Maximum inverter power** and **Inverter AC import limit** report separate limits in watts. **Battery charge current limit** is reported in amperes. Availability depends on firmware. The configured power limit still governs write actions.
 
 For external controllers, **Grid charging request active** and **Manual discharge hold active** reflect the requested control state from the battery's operating mode and reported setpoint. They remain distinct from the measured charging and discharging states. In manual mode they are unavailable if the battery provides no setpoint or is set to forced discharge.

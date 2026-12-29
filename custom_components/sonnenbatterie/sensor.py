@@ -55,7 +55,7 @@ def power(
 def measure(
     key: str,
     field: str,
-    device_class: DC,
+    device_class: DC | None,
     unit: str,
     *,
     group: str = "telemetry",
@@ -89,9 +89,10 @@ def energy(key: str, field: str) -> Description:
 
 
 SENSORS = (
+    # Only USOC represents the device's usable battery level.
     measure("state_of_charge", "USOC", DC.BATTERY, PERCENTAGE),
-    measure("raw_state_of_charge", "RSOC", DC.BATTERY, PERCENTAGE, diagnostic=True),
-    measure("backup_buffer", "BackupBuffer", DC.BATTERY, PERCENTAGE, diagnostic=True),
+    measure("raw_state_of_charge", "RSOC", None, PERCENTAGE, diagnostic=True),
+    measure("backup_buffer", "BackupBuffer", None, PERCENTAGE, diagnostic=True),
     power("battery_power", "Pac_total_W"),
     power("charge_power", "Pac_total_W", -1, True),
     power("discharge_power", "Pac_total_W", nonnegative=True),
@@ -143,7 +144,7 @@ SENSORS = (
     measure(
         "state_of_health",
         "stateofhealth",
-        DC.BATTERY,
+        None,
         PERCENTAGE,
         group="battery",
         diagnostic=True,
@@ -187,6 +188,13 @@ SENSORS = (
         device_class=DC.CURRENT,
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    Description(
+        key="battery_modules",
+        field="IC_BatteryModules",
+        group="device_information",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=0,
     ),
     Description(
         key="cycle_count",

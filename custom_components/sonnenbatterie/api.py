@@ -93,13 +93,25 @@ class SonnenClient:
         except SonnenError:
             return {}
 
-    async def _inverter_rating(self) -> dict:
-        field = "IC_InverterMaxPower_w"
+    async def _configuration_value(self, field: str) -> object:
+        """Read one optional configuration value without retaining the full config."""
         try:
             result = await self._request("GET", f"configurations/{field}")
         except SonnenError:
-            return {}
-        return result if isinstance(result, dict) else {field: result}
+            return None
+        return result.get(field) if isinstance(result, dict) else result
+
+    async def device_information(self) -> dict:
+        """Read only the device metadata supported by this firmware."""
+        fields = ("DE_Software", "DE_Ticket_Number", "IC_BatteryModules")
+        values = await asyncio.gather(
+            *(self._configuration_value(field) for field in fields)
+        )
+        return dict(zip(fields, values, strict=True))
+
+    async def _inverter_rating(self) -> dict:
+        field = "IC_InverterMaxPower_w"
+        return {field: await self._configuration_value(field)}
 
     async def snapshot(self) -> dict:
         """Fetch core telemetry and any available diagnostic endpoints."""

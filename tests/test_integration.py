@@ -11,6 +11,7 @@ from homeassistant import config_entries, loader
 from homeassistant.bootstrap import async_from_config_dict
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +29,7 @@ class SonnenIntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.writes = []
         self.failure = None
         self.read_failure = None
+        self.device_information = {}
         self.power = -500
         self.inverter_rating = 4600
         self.setpoint = 0
@@ -58,6 +60,7 @@ class SonnenIntegrationTest(unittest.IsolatedAsyncioTestCase):
                     {
                         "USOC": 42,
                         "RSOC": 50,
+                        "BackupBuffer": 0,
                         "Pac_total_W": self.power,
                         "GridFeedIn_W": -100,
                         "OperatingMode": self.mode,
@@ -70,10 +73,16 @@ class SonnenIntegrationTest(unittest.IsolatedAsyncioTestCase):
                 return web.json_response(
                     {"IC_InverterMaxPower_w": str(self.inverter_rating)}
                 )
+            if path.startswith("configurations/"):
+                field = path.removeprefix("configurations/")
+                if field in self.device_information:
+                    return web.json_response(self.device_information[field])
             if path == "site/limits":
                 return web.json_response({"p_bess_inv_max_import_limit": 3200})
             if path == "battery":
-                return web.json_response({"chargecurrentlimit": "14.5"})
+                return web.json_response(
+                    {"chargecurrentlimit": "14.5", "stateofhealth": 95}
+                )
             return web.Response(status=404)
         if path == self.failure:
             return web.Response(status=403)
@@ -106,6 +115,79 @@ class SonnenIntegrationTest(unittest.IsolatedAsyncioTestCase):
 
     async def action(self, action, **data):
         await self.hass.services.async_call(DOMAIN, action, data, blocking=True)
+
+    async def test_device_information_updates_existing_device(self):
+        self.device_information = {
+            "DE_Software": {"DE_Software": "1.40.5"},
+            "DE_Ticket_Number": "001234",
+            "IC_BatteryModules": {"IC_BatteryModules": "4"},
+        }
+        entry = await self.create_entry()
+        registry = dr.async_get(self.hass)
+        device = registry.async_get_device_by_identifier(
+            (DOMAIN, entry.entry_id), entry.entry_id
+        )
+        self.assertEqual(device.sw_version, "1.40.5")
+        self.assertEqual(device.serial_number, "001234")
+        self.assertEqual(device.manufacturer, "sonnen")
+        module = next(
+            row.entity_id
+            for row in er.async_entries_for_config_entry(
+                er.async_get(self.hass), entry.entry_id
+            )
+            if row.unique_id == f"{entry.entry_id}_battery_modules"
+        )
+        self.assertEqual(float(self.hass.states.get(module).state), 4)
+        self.device_information = {"DE_Software": "1.40.6", "IC_BatteryModules": 5}
+
+        # The additional endpoints are not read on every telemetry poll.
+        await entry.runtime_data.async_refresh()
+        self.assertEqual(registry.async_get(device.id).sw_version, "1.40.5")
+        entry.runtime_data._next_device_info = 0
+        await entry.runtime_data.async_refresh()
+        updated = registry.async_get(device.id)
+        self.assertEqual(updated.sw_version, "1.40.6")
+        self.assertEqual(updated.serial_number, "001234")
+        self.assertEqual(float(self.hass.states.get(module).state), 5)
+
+        self.device_information = {"DE_Software": [], "IC_BatteryModules": -1}
+        entry.runtime_data._next_device_info = 0
+        await entry.runtime_data.async_refresh()
+        self.assertTrue(entry.runtime_data.last_update_success)
+        self.assertEqual(registry.async_get(device.id).sw_version, "1.40.6")
+        self.assertEqual(float(self.hass.states.get(module).state), 5)
+
+    async def test_only_usable_soc_has_battery_device_class(self):
+        entry = await self.create_entry()
+        registry = er.async_get(self.hass)
+        rows = {
+            row.unique_id: row.entity_id
+            for row in er.async_entries_for_config_entry(registry, entry.entry_id)
+        }
+        expected = {
+            "state_of_charge": 42,
+            "raw_state_of_charge": 50,
+            "backup_buffer": 0,
+            "state_of_health": 95,
+        }
+        for key in expected:
+            registry.async_update_entity(
+                rows[f"{entry.entry_id}_{key}"],
+                disabled_by=None,
+                original_device_class="battery",
+            )
+        await self.hass.config_entries.async_reload(entry.entry_id)
+        await self.hass.async_block_till_done()
+        for key, value in expected.items():
+            state = self.hass.states.get(rows[f"{entry.entry_id}_{key}"])
+            self.assertEqual(float(state.state), value)
+            self.assertEqual(state.attributes["unit_of_measurement"], "%")
+            device_class = "battery" if key == "state_of_charge" else None
+            self.assertEqual(state.attributes.get("device_class"), device_class)
+            self.assertEqual(
+                registry.async_get(state.entity_id).original_device_class,
+                device_class,
+            )
 
     async def test_authentication_rejection_recovers_before_reauth(self):
         from homeassistant.exceptions import ConfigEntryAuthFailed

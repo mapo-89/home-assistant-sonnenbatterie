@@ -8,6 +8,7 @@ from time import monotonic
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -25,6 +26,7 @@ from .energy import EnergyTotals, number
 
 _LOGGER = logging.getLogger(__name__)
 _AUTH_RETRY_DELAYS = (60, 300, 600)
+_DEVICE_INFO_INTERVAL = 3600
 
 
 class SonnenCoordinator(DataUpdateCoordinator[dict]):
@@ -55,6 +57,8 @@ class SonnenCoordinator(DataUpdateCoordinator[dict]):
         self.grid_charging_override: int | None = None
         self._write_lock = asyncio.Lock()
         self._auth_failures = 0
+        self._next_device_info = 0.0
+        self._device_information = {}
         self._store = Store[dict](hass, 1, f"{DOMAIN}.{entry.entry_id}.energy")
         self._totals = EnergyTotals()
         self._last_save = monotonic()
@@ -122,7 +126,41 @@ class SonnenCoordinator(DataUpdateCoordinator[dict]):
             self._store.async_delay_save(self._totals.as_dict, 1)
             self._last_save = now
         data["energy"] = totals if power is not None else {}
+        if now >= self._next_device_info:
+            await self._refresh_device_information()
+            self._next_device_info = monotonic() + _DEVICE_INFO_INTERVAL
+        data["device_information"] = self._device_information.copy()
         return data
+
+    async def _refresh_device_information(self) -> None:
+        """Update static information independently of the fast telemetry polling."""
+        info = await self.client.device_information()
+        metadata = {}
+        for field, key in (
+            ("DE_Software", "sw_version"),
+            ("DE_Ticket_Number", "serial_number"),
+        ):
+            value = info.get(field)
+            if type(value) in (str, int):
+                value = str(value).strip()
+                if value and value.lower() not in {
+                    "0",
+                    "unknown",
+                    "none",
+                    "null",
+                    "n/a",
+                }:
+                    metadata[key] = value
+        modules = number(info.get("IC_BatteryModules"))
+        if modules is not None and modules > 0 and modules.is_integer():
+            self._device_information["IC_BatteryModules"] = int(modules)
+        if metadata:
+            entry = self.config_entry
+            dr.async_get(self.hass).async_get_or_create(
+                config_entry_id=entry.entry_id,
+                identifiers={(DOMAIN, entry.entry_id)},
+                **metadata,
+            )
 
     async def save_energy(self) -> None:
         """Flush the latest accumulated energy on unload or shutdown."""
