@@ -10,6 +10,17 @@
   "version_text_files": [
     { "path": "README.md", "pattern": "^(\\[!\\[Version\\]\\(https://img\\.shields\\.io/badge/version-)[0-9]+\\.[0-9]+\\.[0-9]+(-03a9f4\\.svg\\)\\]\\(custom_components/sonnenbatterie/manifest\\.json\\))$" }
   ],
+  "publish_ci": {
+    "workflow": "validate.yml",
+    "job": "validate",
+    "steps": [
+      "Install validation dependencies",
+      "Validate Python",
+      "Validate JSON and YAML",
+      "Test Home Assistant integration",
+      "Test release tooling"
+    ]
+  },
   "branch_workflow": {
     "main": "main",
     "release_prefix": "release/",

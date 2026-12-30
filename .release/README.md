@@ -56,8 +56,20 @@ prepared tip. Mark the PR ready for review and verify the checks on that tip
 again. Ready PRs to `main` must come from a release branch and carry the
 prepared metadata.
 
-With merge authorization, use a GitHub merge commit titled
-`🚀 Release: X.Y.Z`. After a successful `Validate` run on that exact `main`
-merge, an explicitly authorized release may tag that merge as `vX.Y.Z` and
-publish its generated English notes. The local preparation command creates no
-GitHub release or tag.
+Use a GitHub merge commit titled `🚀 Release: X.Y.Z` only with explicit
+publication authorization. The separate `Release` workflow starts after
+`Validate` completes on `main`. It accepts a successful push run from this
+repository and checks out that run's exact commit. An ordinary commit without a
+release marker skips publication. To publish manually, run `Release` on
+`main` and enter the exact version from its prepared release merge.
+
+Both routes require the latest successful full `Validate` push run for that
+commit. The workflow verifies the prepared two-parent merge, builds
+`sonnenbatterie.zip` from its tracked integration files, and stages it with the
+generated English notes. It checks the draft and archive digest before and
+after creating `vX.Y.Z` at that merge, then sends the verified notes in the
+publication request.
+
+If publication is interrupted, rerun the failed job for the same merge while it
+is still the tip of `main`. The job can resume a matching draft or confirm an
+already published release. A conflicting tag, release, or asset stops the job.

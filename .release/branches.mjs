@@ -43,7 +43,7 @@ function fileAt(ref, path) {
     return execFileSync('git', ['show', `${ref}:${path}`], { encoding: 'utf8' })
 }
 
-function verifyVersionCommit(settings, sha, version) {
+export function verifyVersionCommit(settings, sha, version) {
     verifyPreparedRelease(sha, version)
     const [, source, ...otherParents] = git('rev-list', '--parents', '-1', sha).split(' ')
     if (!source || otherParents.length) throw new Error('The version commit must have one implementation parent.')
