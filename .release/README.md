@@ -33,8 +33,21 @@ mark it ready for review and review the exact implementation commit. The
 `Release policy` workflow owns the required `validate` status check and
 blocks merging until the prepared version commit passes.
 
-After confirming the review, fetch `main` and the release tags. Check out
-the current pushed release branch with a clean worktree and index.
+After reviewing the implementation and confirming green application CI, the
+repository owner applies the `release-ready` label to authorize preparation.
+Create that repository label once if it is missing. The preparation workflow
+checks the exact SHA from the label event against the current ready PR, its
+label, and the latest full CI. It then generates and pushes the version commit
+to the release branch. For later implementation changes, remove and reapply
+the label only after reviewing the new commit and verifying fresh CI.
+
+If GitHub requests approval for checks triggered by the bot's push, approve the
+runs from the PR. The required `Release policy` check verifies the prepared
+metadata and waits for successful application CI on that exact head. If it
+times out waiting for CI, rerun the policy check after the application run.
+
+For explicitly authorized local preparation, fetch `main` and the release
+tags and use a clean checkout of the current pushed release branch:
 
 ```sh
 node .release/branches.mjs check-ci

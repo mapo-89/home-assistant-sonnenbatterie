@@ -24,6 +24,7 @@
   "branch_workflow": {
     "main": "main",
     "release_prefix": "release/",
+    "prepare_label": "release-ready",
     "prepare_ci": {
       "repository": "mapo-89/home-assistant-sonnenbatterie",
       "workflows": ["validate.yml"],

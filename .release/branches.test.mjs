@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { checkPullRequest, checkSourcePullRequest, requireReviewedImplementation } from './branches.mjs'
+import { checkPullRequest, checkSourcePullRequest, requirePreparationLabel, requireReviewedImplementation } from './branches.mjs'
 import { renderChangelog } from './changelog.mjs'
 import { config, releaseNotes, syncVersion } from './release.mjs'
 
@@ -50,6 +50,9 @@ test('a ready release PR can change only the generated version metadata', t => {
     assert.throws(() => requireReviewedImplementation({ ...pr, draft: true }, pr.head.sha, pr.head.sha), /Complete the review/)
     assert.throws(() => requireReviewedImplementation(pr, pr.head.sha, main), /reviewed implementation SHA/)
     requireReviewedImplementation(pr, pr.head.sha, pr.head.sha)
+    assert.throws(() => requirePreparationLabel(pr, 'release-ready'), /approval label/)
+    assert.throws(() => requirePreparationLabel({ ...pr, labels: [{ name: 'reviewed' }] }, 'release-ready'), /approval label/)
+    requirePreparationLabel({ ...pr, labels: [{ name: 'release-ready' }] }, 'release-ready')
     const notes = releaseNotes('0.1.2')
     const date = git('log', '-1', '--format=%cs')
     syncVersion('0.1.2')

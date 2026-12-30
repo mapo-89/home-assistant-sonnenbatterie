@@ -76,10 +76,17 @@ export function requireReviewedImplementation(pr, sha, reviewedSha) {
     }
 }
 
-async function prepare(settings, branch, version, sha, reviewedSha) {
+export function requirePreparationLabel(pr, label) {
+    if (!label || !pr.labels?.some(item => item.name === label)) {
+        throw new Error('The review approval label must still be present on the release PR.')
+    }
+}
+
+async function prepare(settings, branch, version, sha, reviewedSha, requireLabel) {
     unchangedWorktree(sha)
     const pr = await checkImplementation(settings, branch, version, sha)
     requireReviewedImplementation(pr, sha, reviewedSha)
+    if (requireLabel) requirePreparationLabel(pr, settings.branch_workflow.prepare_label)
     unchangedWorktree(sha)
     if (git('branch', '--show-current') !== branch) throw new Error('The active release branch changed.')
     if (git('log', '-1', '--format=%s', sha) === `⚙️ Chore: set version to ${version}`) {
@@ -118,12 +125,19 @@ export function checkPullRequest(settings, pr, main) {
 
 async function main([command, ...args]) {
     const settings = config()
-    const usage = 'Usage: node .release/branches.mjs <check-ci|prepare --reviewed-sha SHA|check-source|check-pr>'
+    const usage = 'Usage: node .release/branches.mjs <check-ci|prepare --reviewed-sha SHA [--require-label]|check-source|check-pr|check-merge-ci>'
     const { values } = parseArgs({
-        args, options: command === 'prepare' ? { 'reviewed-sha': { type: 'string' } } : {},
+        args, options: command === 'prepare'
+            ? { 'reviewed-sha': { type: 'string' }, 'require-label': { type: 'boolean' } } : {},
     })
-    if (command === 'check-pr' || command === 'check-source') {
+    if (['check-pr', 'check-source', 'check-merge-ci'].includes(command)) {
         const { pull_request: pr } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
+        if (command === 'check-merge-ci') {
+            const version = branchVersion(pr.head.ref, settings.branch_workflow)
+            const tag = settings.tag_prefix + version
+            await requireGreenCi(settings, pr.head.ref, pr.head.sha, tag, fetch, { waitForCompletionMs: 180000 })
+            return
+        }
         const check = command === 'check-pr' ? checkPullRequest : checkSourcePullRequest
         check(settings, pr, 'refs/remotes/origin/' + settings.branch_workflow.main)
         return
@@ -139,7 +153,7 @@ async function main([command, ...args]) {
         console.log(`Full release PR CI verified for ${sha}.`)
     } else {
         if (!/^[a-f0-9]{40}$/.test(values['reviewed-sha'] ?? '')) throw new Error(usage)
-        await prepare(settings, branch, version, sha, values['reviewed-sha'])
+        await prepare(settings, branch, version, sha, values['reviewed-sha'], values['require-label'])
         console.log(`Release ${version} prepared locally at ${git('rev-parse', 'HEAD')}.`)
     }
 }

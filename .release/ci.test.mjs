@@ -74,6 +74,15 @@ test('accepts successful full CI on the current release PR in draft and in revie
     }
 })
 
+test('the merge gate waits for application CI to finish on the prepared commit', async () => {
+    const data = fixture()
+    data.race = data.runs
+    data.runs = [{ ...data.race[0], status: 'in_progress', conclusion: null }]
+    assert.deepEqual(await requireGreenCi(settings, branch, sha, tag, data.request, {
+        waitForCompletionMs: 2000, pollIntervalMs: 1,
+    }), data.pr)
+})
+
 const rejectedProofs = [
     ['a newer run is pending', data => data.runs.unshift({ status: 'queued' }), /exact current release commit/],
     ['CI ran on the old base', data => { data.runs[0].pull_requests[0].base.sha = sha }, /exact current release commit/],
