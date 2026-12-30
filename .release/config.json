@@ -12,7 +12,7 @@
   ],
   "publish_ci": {
     "workflow": "validate.yml",
-    "job": "validate",
+    "job": "application-validation",
     "steps": [
       "Install validation dependencies",
       "Validate Python",
@@ -29,14 +29,14 @@
       "workflows": ["validate.yml"],
       "proofs": {
         "validate.yml": {
-          "job": "validate",
+          "job": "application-validation",
           "steps": [
             "Install validation dependencies",
             "Validate Python",
             "Validate JSON and YAML",
             "Test Home Assistant integration",
             "Test release tooling",
-            "Check release pull request"
+            "Check release PR scope"
           ]
         }
       }

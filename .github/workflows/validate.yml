@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+  application-validation:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -49,8 +49,8 @@ jobs:
           package-manager-cache: false
       - name: Test release tooling
         run: node --test .release/*.test.mjs
-      - name: Check release pull request
+      - name: Check release PR scope
         if: github.event_name == 'pull_request'
         run: |
           git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
-          node .release/branches.mjs check-pr
+          node .release/branches.mjs check-source

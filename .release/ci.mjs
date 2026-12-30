@@ -24,10 +24,10 @@ export async function requireGreenCi({ branch_workflow: workflow }, branch, sha,
         const pulls = await read('/pulls', { state: 'open', head: `${owner}:${branch}`, base: workflow.main })
         if (pulls.length !== 1) throw new Error(`Expected one open release PR for ${branch}.`)
         const [pr] = pulls
-        if (pr.draft !== true || pr.head?.ref !== branch || pr.head.sha !== sha
+        if (pr.head?.ref !== branch || pr.head.sha !== sha
             || pr.base?.ref !== workflow.main || pr.head.repo?.full_name !== check.repository
             || pr.base.repo?.full_name !== check.repository) {
-            throw new Error('Push the exact implementation commit to the same-repository draft release PR first.')
+            throw new Error('Push the exact implementation commit to the same-repository release PR first.')
         }
         const main = await read(`/git/ref/heads/${encodeURIComponent(workflow.main)}`)
         if (main.object?.sha !== pr.base.sha) throw new Error('The release PR base differs from current main.')
@@ -78,5 +78,5 @@ export async function requireGreenCi({ branch_workflow: workflow }, branch, sha,
             throw new Error('The latest CI run changed while verifying the release. Verify the new run first.')
         }
     }
-    return pr.base.sha
+    return currentPr
 }

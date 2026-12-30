@@ -66,9 +66,12 @@ function fixture() {
     return data
 }
 
-test('accepts successful full CI on the current draft release PR and returns its base SHA', async () => {
-    const data = fixture()
-    assert.equal(await requireGreenCi(settings, branch, sha, tag, data.request), main)
+test('accepts successful full CI on the current release PR in draft and in review', async () => {
+    for (const draft of [true, false]) {
+        const data = fixture()
+        data.pr.draft = draft
+        assert.deepEqual(await requireGreenCi(settings, branch, sha, tag, data.request), data.pr)
+    }
 })
 
 const rejectedProofs = [
@@ -76,7 +79,6 @@ const rejectedProofs = [
     ['CI ran on the old base', data => { data.runs[0].pull_requests[0].base.sha = sha }, /exact current release commit/],
     ['CI ran on a different head', data => { data.runs[0].head_sha = main }, /exact current release commit/],
     ['an application check was skipped', data => { data.job.steps[0].conclusion = 'skipped' }, /full CI step/],
-    ['the release PR is already ready for review', data => { data.pr.draft = false }, /draft release PR/],
     ['the tag already exists', data => { data.refs = [{ ref: `refs/tags/${tag}` }] }, /already exists/],
     ['CI is rerun during verification', data => { data.race = [{ ...data.runs[0], run_attempt: 3 }] }, /latest CI run changed/],
 ]

@@ -27,22 +27,29 @@ release notes.
 
 ## Prepare the version once
 
-After the release scope is final and the tool changes have been reviewed,
-fetch `main` and the release tags. Check out the current pushed release branch
-with a clean worktree and index. Keep its PR as a draft while full CI validates
-that exact commit and the current base.
+Keep the PR as a draft while collecting changes. When the scope is final,
+mark it ready for review and review the exact implementation commit. The
+`Validate` workflow runs full application CI in both states. The separate
+`Release policy` workflow owns the required `validate` status check and
+blocks merging until the prepared version commit passes.
+
+After confirming the review, fetch `main` and the release tags. Check out
+the current pushed release branch with a clean worktree and index.
 
 ```sh
 node .release/branches.mjs check-ci
-node .release/branches.mjs prepare
+node .release/branches.mjs prepare --reviewed-sha REVIEWED_IMPLEMENTATION_SHA
 git show --stat HEAD
 ```
 
 `check-ci` is read-only. `prepare` repeats the same checks before writing
 anything. Both commands use the public GitHub API and accept an optional
 `GH_TOKEN` with repository read access for API rate limits. They verify the
-latest PR run and its required successful steps, the same-repository draft PR,
-current `main`, and the absence of an existing release tag.
+latest PR run and its required successful steps, the same-repository release
+PR, current `main`, and the absence of an existing release tag. The maintainer
+running `prepare` confirms the completed review by supplying the reviewed
+implementation SHA. Preparation requires the PR to be ready for review and
+the supplied SHA to match the verified PR head.
 
 `prepare` creates a local version commit with the manifest, README badge,
 and generated changelog entry. Review that commit before obtaining push
@@ -51,10 +58,9 @@ new scope before preparing again.
 
 ## Review, merge, and publish
 
-Once the version commit is pushed, require successful `Validate` on the exact
-prepared tip. Mark the PR ready for review and verify the checks on that tip
-again. Ready PRs to `main` must come from a release branch and carry the
-prepared metadata.
+Once the version commit is pushed, require successful `Validate` and
+`Release policy` on the exact prepared tip. PRs to `main` must come from a
+release branch and carry the prepared metadata before merge.
 
 Use a GitHub merge commit titled `🚀 Release: X.Y.Z` only with explicit
 publication authorization. The separate `Release` workflow starts after

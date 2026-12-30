@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { checkPullRequest } from './branches.mjs'
+import { checkPullRequest, checkSourcePullRequest, requireReviewedImplementation } from './branches.mjs'
 import { renderChangelog } from './changelog.mjs'
 import { config, releaseNotes, syncVersion } from './release.mjs'
 
@@ -38,6 +38,18 @@ test('a ready release PR can change only the generated version metadata', t => {
     writeFileSync('feature.txt', 'Battery diagnostic\n')
     git('add', '.')
     git('commit', '-qm', '✨ Feat: Add battery diagnostic')
+    const pr = {
+        base: { ref: 'main', repo: repository },
+        head: { ref: 'release/0.1.2', sha: git('rev-parse', 'HEAD'), repo: repository },
+        draft: false,
+    }
+    assert.equal(checkSourcePullRequest(settings, pr, main), '0.1.2')
+    for (const draft of [true, false]) {
+        assert.throws(() => checkPullRequest(settings, { ...pr, draft }, main), /Prepare the release branch/)
+    }
+    assert.throws(() => requireReviewedImplementation({ ...pr, draft: true }, pr.head.sha, pr.head.sha), /Complete the review/)
+    assert.throws(() => requireReviewedImplementation(pr, pr.head.sha, main), /reviewed implementation SHA/)
+    requireReviewedImplementation(pr, pr.head.sha, pr.head.sha)
     const notes = releaseNotes('0.1.2')
     const date = git('log', '-1', '--format=%cs')
     syncVersion('0.1.2')

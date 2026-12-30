@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { parseArgs } from 'node:util'
 import { changelogVersionHeadings, checkCommits, config, git, isMain, planRelease, releaseNotes, syncVersion, verifyPreparedRelease, versionedContent, versionTuple } from './release.mjs'
 import { renderChangelog } from './changelog.mjs'
 import { requireGreenCi } from './ci.mjs'
@@ -20,10 +21,12 @@ function unchangedWorktree(sha) {
 async function checkImplementation(settings, branch, version, sha) {
     const { tag, is_existing_release: alreadyTagged } = planRelease('manual', 'patch', version, sha, false)
     if (alreadyTagged === 'true') throw new Error('Released versions are immutable.')
-    const main = await requireGreenCi(settings, branch, sha, tag)
+    const pr = await requireGreenCi(settings, branch, sha, tag)
+    const main = pr.base.sha
     git('merge-base', '--is-ancestor', main, sha)
     if (main === sha) throw new Error('Include the release changes before preparation.')
     checkCommits(main, sha)
+    return pr
 }
 
 function releaseChangelog(original, version, source) {
@@ -67,9 +70,16 @@ export function verifyVersionCommit(settings, sha, version) {
     }
 }
 
-async function prepare(settings, branch, version, sha) {
+export function requireReviewedImplementation(pr, sha, reviewedSha) {
+    if (pr.draft !== false || pr.head.sha !== sha || reviewedSha !== sha) {
+        throw new Error('Complete the review on a ready release PR and supply the reviewed implementation SHA.')
+    }
+}
+
+async function prepare(settings, branch, version, sha, reviewedSha) {
     unchangedWorktree(sha)
-    await checkImplementation(settings, branch, version, sha)
+    const pr = await checkImplementation(settings, branch, version, sha)
+    requireReviewedImplementation(pr, sha, reviewedSha)
     unchangedWorktree(sha)
     if (git('branch', '--show-current') !== branch) throw new Error('The active release branch changed.')
     if (git('log', '-1', '--format=%s', sha) === `⚙️ Chore: set version to ${version}`) {
@@ -86,7 +96,7 @@ async function prepare(settings, branch, version, sha) {
     verifyVersionCommit(settings, 'HEAD', version)
 }
 
-export function checkPullRequest(settings, pr, main) {
+export function checkSourcePullRequest(settings, pr, main) {
     const workflow = settings.branch_workflow
     if (pr.base.ref !== workflow.main) return
     const version = branchVersion(pr.head.ref, workflow)
@@ -98,20 +108,28 @@ export function checkPullRequest(settings, pr, main) {
     if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('Expected the release PR head commit SHA.')
     git('merge-base', '--is-ancestor', main, sha)
     checkCommits(main, sha)
-    if (pr.draft) return
-    verifyVersionCommit(settings, sha, version)
+    return version
+}
+
+export function checkPullRequest(settings, pr, main) {
+    const version = checkSourcePullRequest(settings, pr, main)
+    if (version) verifyVersionCommit(settings, pr.head.sha, version)
 }
 
 async function main([command, ...args]) {
     const settings = config()
-    if (args.length) throw new Error('Usage: node .release/branches.mjs <check-ci|prepare|check-pr>')
-    if (command === 'check-pr') {
+    const usage = 'Usage: node .release/branches.mjs <check-ci|prepare --reviewed-sha SHA|check-source|check-pr>'
+    const { values } = parseArgs({
+        args, options: command === 'prepare' ? { 'reviewed-sha': { type: 'string' } } : {},
+    })
+    if (command === 'check-pr' || command === 'check-source') {
         const { pull_request: pr } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
-        checkPullRequest(settings, pr, 'refs/remotes/origin/' + settings.branch_workflow.main)
+        const check = command === 'check-pr' ? checkPullRequest : checkSourcePullRequest
+        check(settings, pr, 'refs/remotes/origin/' + settings.branch_workflow.main)
         return
     }
     if (!['check-ci', 'prepare'].includes(command)) {
-        throw new Error('Usage: node .release/branches.mjs <check-ci|prepare|check-pr>')
+        throw new Error(usage)
     }
     const branch = git('branch', '--show-current')
     const version = branchVersion(branch, settings.branch_workflow)
@@ -120,7 +138,8 @@ async function main([command, ...args]) {
         await checkImplementation(settings, branch, version, sha)
         console.log(`Full release PR CI verified for ${sha}.`)
     } else {
-        await prepare(settings, branch, version, sha)
+        if (!/^[a-f0-9]{40}$/.test(values['reviewed-sha'] ?? '')) throw new Error(usage)
+        await prepare(settings, branch, version, sha, values['reviewed-sha'])
         console.log(`Release ${version} prepared locally at ${git('rev-parse', 'HEAD')}.`)
     }
 }
