@@ -1,6 +1,6 @@
 # Home Assistant sonnenBatterie
 
-[![Version](https://img.shields.io/badge/version-0.1.1-03a9f4.svg)](custom_components/sonnenbatterie/manifest.json)
+[![Version](https://img.shields.io/badge/version-0.1.2-03a9f4.svg)](custom_components/sonnenbatterie/manifest.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Custom%20Integration-41BDF5.svg?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
@@ -64,6 +64,8 @@ Use **Reconfigure** to update the address or token and **Configure** to edit the
 | Diagnostics | Backup reserve, frequency, voltages, current, temperatures, state of health and charge cycles, depending on firmware. |
 
 Signed battery power is negative while charging and positive while discharging. In the Energy dashboard, use **Charged energy** for energy going into the battery and **Discharged energy** for energy coming out. These counters estimate AC energy from power readings. Missing samples or longer polling intervals can cause them to differ from the battery's own readings.
+
+When supported by the firmware, the device information panel displays the reported software version and serial number. The **Installed battery modules** diagnostic sensor reports the module count. These configuration values are refreshed hourly.
 
 The diagnostic sensors **Maximum inverter power** and **Inverter AC import limit** report separate limits in watts. **Battery charge current limit** is reported in amperes. Availability depends on firmware. The configured power limit still governs write actions.
 

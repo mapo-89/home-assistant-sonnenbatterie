@@ -138,6 +138,9 @@
       },
       "battery_charge_current_limit": {
         "name": "Battery charge current limit"
+      },
+      "battery_modules": {
+        "name": "Installed battery modules"
       }
     },
     "binary_sensor": {

@@ -138,6 +138,9 @@
       },
       "battery_charge_current_limit": {
         "name": "Batterieladestromgrenze"
+      },
+      "battery_modules": {
+        "name": "Installierte Batteriemodule"
       }
     },
     "binary_sensor": {
