@@ -5,6 +5,10 @@
 ### ✨ Features
 - Add battery device information and diagnostics
 
+### 🐛 Fixes
+- Keep device diagnostics from delaying telemetry
+- Restrict version commits to generated metadata
+
 ### 📦 Dependencies
 - Enable Dependabot version updates
 - Bump actions/setup-python from 5 to 7 (#5)
