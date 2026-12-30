@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.1.2 - 2026-12-30
+
+### ✨ Features
+- Add battery device information and diagnostics
+
+### 📦 Dependencies
+- Enable Dependabot version updates
+- Bump actions/setup-python from 5 to 7 (#5)
+- Bump actions/checkout from 4 to 7 (#6)
+
+### 🔧 Chores
+- Add release preparation and validation
+
 ## 0.1.1
 
 ### Fixed
