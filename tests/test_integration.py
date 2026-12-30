@@ -1,10 +1,12 @@
 """Exercise Home Assistant against a local simulated sonnenBatterie."""
 
+import asyncio
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from aiohttp import web
 from homeassistant import config_entries, loader
@@ -123,6 +125,7 @@ class SonnenIntegrationTest(unittest.IsolatedAsyncioTestCase):
             "IC_BatteryModules": {"IC_BatteryModules": "4"},
         }
         entry = await self.create_entry()
+        await entry.runtime_data._device_info_task
         registry = dr.async_get(self.hass)
         device = registry.async_get_device_by_identifier(
             (DOMAIN, entry.entry_id), entry.entry_id
@@ -145,6 +148,7 @@ class SonnenIntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(registry.async_get(device.id).sw_version, "1.40.5")
         entry.runtime_data._next_device_info = 0
         await entry.runtime_data.async_refresh()
+        await entry.runtime_data._device_info_task
         updated = registry.async_get(device.id)
         self.assertEqual(updated.sw_version, "1.40.6")
         self.assertEqual(updated.serial_number, "001234")
@@ -153,9 +157,39 @@ class SonnenIntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.device_information = {"DE_Software": [], "IC_BatteryModules": -1}
         entry.runtime_data._next_device_info = 0
         await entry.runtime_data.async_refresh()
+        await entry.runtime_data._device_info_task
         self.assertTrue(entry.runtime_data.last_update_success)
         self.assertEqual(registry.async_get(device.id).sw_version, "1.40.6")
         self.assertEqual(float(self.hass.states.get(module).state), 5)
+
+    async def test_pending_device_information_does_not_block_telemetry(self):
+        entry = await self.create_entry()
+        coordinator = entry.runtime_data
+        await coordinator._device_info_task
+        coordinator._next_device_info = 0
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def delayed_information():
+            started.set()
+            await release.wait()
+            return {"IC_BatteryModules": 4}
+
+        with patch.object(coordinator.client, "device_information", delayed_information):
+            try:
+                await asyncio.wait_for(coordinator.async_refresh(), timeout=1)
+                await asyncio.wait_for(started.wait(), timeout=1)
+                task = coordinator._device_info_task
+                self.assertFalse(task.done())
+                self.power = -700
+                await asyncio.wait_for(coordinator.async_refresh(), timeout=1)
+                self.assertEqual(coordinator.data["telemetry"]["Pac_total_W"], -700)
+                self.assertIs(coordinator._device_info_task, task)
+                self.assertFalse(task.done())
+            finally:
+                release.set()
+            await coordinator._device_info_task
+        self.assertEqual(coordinator.data["device_information"]["IC_BatteryModules"], 4)
 
     async def test_only_usable_soc_has_battery_device_class(self):
         entry = await self.create_entry()

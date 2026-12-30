@@ -58,6 +58,7 @@ class SonnenCoordinator(DataUpdateCoordinator[dict]):
         self._write_lock = asyncio.Lock()
         self._auth_failures = 0
         self._next_device_info = 0.0
+        self._device_info_task: asyncio.Task[None] | None = None
         self._device_information = {}
         self._store = Store[dict](hass, 1, f"{DOMAIN}.{entry.entry_id}.energy")
         self._totals = EnergyTotals()
@@ -126,9 +127,13 @@ class SonnenCoordinator(DataUpdateCoordinator[dict]):
             self._store.async_delay_save(self._totals.as_dict, 1)
             self._last_save = now
         data["energy"] = totals if power is not None else {}
-        if now >= self._next_device_info:
-            await self._refresh_device_information()
-            self._next_device_info = monotonic() + _DEVICE_INFO_INTERVAL
+        if now >= self._next_device_info and (
+            self._device_info_task is None or self._device_info_task.done()
+        ):
+            self._next_device_info = now + _DEVICE_INFO_INTERVAL
+            self._device_info_task = self.config_entry.async_create_background_task(
+                self.hass, self._refresh_device_information(), "sonnen device information"
+            )
         data["device_information"] = self._device_information.copy()
         return data
 
@@ -152,8 +157,16 @@ class SonnenCoordinator(DataUpdateCoordinator[dict]):
                 }:
                     metadata[key] = value
         modules = number(info.get("IC_BatteryModules"))
-        if modules is not None and modules > 0 and modules.is_integer():
+        if (
+            modules is not None
+            and modules > 0
+            and modules.is_integer()
+            and self._device_information.get("IC_BatteryModules") != modules
+        ):
             self._device_information["IC_BatteryModules"] = int(modules)
+            if self.data is not None:
+                self.data["device_information"] = self._device_information.copy()
+                self.async_update_listeners()
         if metadata:
             entry = self.config_entry
             dr.async_get(self.hass).async_get_or_create(
