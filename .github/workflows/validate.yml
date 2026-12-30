@@ -3,6 +3,8 @@ name: Validate
 on:
   push:
   pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review, converted_to_draft]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,6 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
@@ -38,3 +43,14 @@ jobs:
           PY
       - name: Test Home Assistant integration
         run: python -m unittest discover -s tests -v
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Test release tooling
+        run: node --test .release/*.test.mjs
+      - name: Check release pull request
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          node .release/branches.mjs check-pr
