@@ -11,13 +11,21 @@ export function unreleasedSection(document) {
 }
 
 export function updateChangelog(version, notes, releaseDate = null, releaseRef = null) {
-    const number = versionTuple(version).join('.')
     const original = existsSync('CHANGELOG.md') ? readFileSync('CHANGELOG.md', 'utf8')
         : config().language === 'de' ? '# Änderungsprotokoll\n\n' : '# Changelog\n\n'
-    for (const header of changelogVersionHeadings(original)) {
-        if (versionTuple(header[1]).join('.') === number) return false
-    }
     releaseDate ||= releaseRef ? git('log', '-1', '--format=%cs', releaseRef) : new Date().toISOString().slice(0, 10)
+    const snapshot = releaseRef ? tryGit('show', `${releaseRef}:CHANGELOG.md`) : null
+    const updated = renderChangelog(original, version, notes, releaseDate, snapshot?.status === 0 ? snapshot.stdout : null)
+    if (updated === original) return false
+    writeFileSync('CHANGELOG.md', updated)
+    return true
+}
+
+export function renderChangelog(original, version, notes, releaseDate, snapshot = null) {
+    const number = versionTuple(version).join('.')
+    for (const header of changelogVersionHeadings(original)) {
+        if (versionTuple(header[1]).join('.') === number) return original
+    }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(releaseDate) || !Number.isFinite(Date.parse(releaseDate)) || new Date(releaseDate).toISOString().slice(0, 10) !== releaseDate) throw new Error('Invalid release date')
     let body = notes.trim()
     if (body.startsWith('# Release-Notes ')) body = body.includes('\n') ? body.slice(body.indexOf('\n') + 1).trimStart() : ''
@@ -27,9 +35,8 @@ export function updateChangelog(version, notes, releaseDate = null, releaseRef =
     const entry = `## ${entryVersion} - ${releaseDate}\n\n${body}\n\n`
     let document = original
     let pending = unreleasedSection(document)
-    if (pending && releaseRef) {
-        const snapshot = tryGit('show', `${releaseRef}:CHANGELOG.md`)
-        const releasedPending = snapshot.status === 0 ? unreleasedSection(snapshot.stdout) : null
+    if (pending && snapshot !== null) {
+        const releasedPending = unreleasedSection(snapshot)
         if (releasedPending?.text === pending.text) {
             document = document.slice(0, pending.start) + document.slice(pending.end)
             pending = unreleasedSection(document)
@@ -42,8 +49,7 @@ export function updateChangelog(version, notes, releaseDate = null, releaseRef =
     const position = pending?.end ?? /^##[ \t]+/m.exec(document)?.index ?? document.length
     let prefix = document.slice(0, position)
     if (prefix && !prefix.endsWith('\n\n')) prefix = prefix.replace(/\n*$/, '') + '\n\n'
-    writeFileSync('CHANGELOG.md', prefix + entry + document.slice(position))
-    return true
+    return prefix + entry + document.slice(position)
 }
 
 export function main(argv = process.argv.slice(2)) {

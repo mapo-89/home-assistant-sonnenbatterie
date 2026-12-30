@@ -1,6 +1,7 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { changelogVersionHeadings, checkCommits, config, git, isMain, planRelease, preparedNotes, releaseNotes, syncVersion, verifyPreparedRelease, versionTuple } from './release.mjs'
-import { updateChangelog } from './changelog.mjs'
+import { changelogVersionHeadings, checkCommits, config, git, isMain, planRelease, releaseNotes, syncVersion, verifyPreparedRelease, versionedContent, versionTuple } from './release.mjs'
+import { renderChangelog } from './changelog.mjs'
 import { requireGreenCi } from './ci.mjs'
 
 function branchVersion(branch, { release_prefix: prefix }) {
@@ -25,31 +26,64 @@ async function checkImplementation(settings, branch, version, sha) {
     checkCommits(main, sha)
 }
 
+function releaseChangelog(original, version, source) {
+    const headings = changelogVersionHeadings(original)
+    const index = headings.findIndex(heading => heading[1] === version)
+    const previous = index < 0 ? original : original.slice(0, headings[index].index)
+        + original.slice(headings[index + 1]?.index ?? original.length)
+    const notes = releaseNotes(version, source, null, null, false)
+    return renderChangelog(previous, version, notes, git('log', '-1', '--format=%cs', source), original)
+}
+
+function versionFiles(settings) {
+    return [...settings.version_files, ...settings.version_text_files]
+}
+
+function fileAt(ref, path) {
+    return execFileSync('git', ['show', `${ref}:${path}`], { encoding: 'utf8' })
+}
+
+function verifyVersionCommit(settings, sha, version) {
+    verifyPreparedRelease(sha, version)
+    const [, source, ...otherParents] = git('rev-list', '--parents', '-1', sha).split(' ')
+    if (!source || otherParents.length) throw new Error('The version commit must have one implementation parent.')
+    const files = versionFiles(settings)
+    const allowed = new Set(['CHANGELOG.md', ...files.map(file => file.path)])
+    const changes = git('diff', '--raw', '--no-abbrev', '--no-renames', '-z', source, sha).split('\0')
+    for (let index = 0; index + 1 < changes.length; index += 2) {
+        const [before, after, , , status] = changes[index].slice(1).split(' ')
+        const path = changes[index + 1]
+        if (!allowed.has(path) || status !== 'M' || before !== after) {
+            throw new Error(`The version commit must not change ${path} or its file mode.`)
+        }
+    }
+    for (const file of files) {
+        if (fileAt(sha, file.path) !== versionedContent(fileAt(source, file.path), file, version)) {
+            throw new Error(`The version commit must change only the version in ${file.path}.`)
+        }
+    }
+    if (fileAt(sha, 'CHANGELOG.md') !== releaseChangelog(fileAt(source, 'CHANGELOG.md'), version, source)) {
+        throw new Error('Prepare the changelog from the categorized release commits and preserve earlier entries.')
+    }
+}
+
 async function prepare(settings, branch, version, sha) {
     unchangedWorktree(sha)
     await checkImplementation(settings, branch, version, sha)
     unchangedWorktree(sha)
     if (git('branch', '--show-current') !== branch) throw new Error('The active release branch changed.')
     if (git('log', '-1', '--format=%s', sha) === `⚙️ Chore: set version to ${version}`) {
-        verifyPreparedRelease(sha, version)
+        verifyVersionCommit(settings, sha, version)
         return
     }
 
-    const notes = releaseNotes(version, sha, null, null, false)
+    const changelog = releaseChangelog(readFileSync('CHANGELOG.md', 'utf8'), version, sha)
     syncVersion(version)
-    const changelog = readFileSync('CHANGELOG.md', 'utf8')
-    const headings = changelogVersionHeadings(changelog)
-    const index = headings.findIndex(heading => heading[1] === version)
-    if (index >= 0) {
-        writeFileSync('CHANGELOG.md', changelog.slice(0, headings[index].index)
-            + changelog.slice(headings[index + 1]?.index ?? changelog.length))
-    }
-    updateChangelog(version, notes, null, sha)
-    const files = ['CHANGELOG.md', ...settings.version_files.map(file => file.path),
-        ...settings.version_text_files.map(file => file.path)]
+    writeFileSync('CHANGELOG.md', changelog)
+    const files = ['CHANGELOG.md', ...versionFiles(settings).map(file => file.path)]
     git('add', '--', ...files)
     git('commit', '-m', `⚙️ Chore: set version to ${version}`, '-m', `Release-Branch: ${branch}`)
-    verifyPreparedRelease('HEAD', version)
+    verifyVersionCommit(settings, 'HEAD', version)
 }
 
 export function checkPullRequest(settings, pr, main) {
@@ -65,12 +99,7 @@ export function checkPullRequest(settings, pr, main) {
     git('merge-base', '--is-ancestor', main, sha)
     checkCommits(main, sha)
     if (pr.draft) return
-    verifyPreparedRelease(sha, version)
-    const source = git('rev-parse', `${sha}^`)
-    const expected = releaseNotes(version, source, null, null, false).split('\n').slice(1).join('\n').trim()
-    if (preparedNotes(sha, version) !== expected) {
-        throw new Error('Prepare the changelog from the categorized release commits.')
-    }
+    verifyVersionCommit(settings, sha, version)
 }
 
 async function main([command, ...args]) {

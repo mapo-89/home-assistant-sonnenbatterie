@@ -205,31 +205,34 @@ export function preparedVersionMetadata(version) {
     return { display_version: number, image_version: number, commit: '', commit_date: '' }
 }
 
-export function syncVersion(version) {
+export function versionedContent(original, entry, version) {
     const normalized = versionTuple(version).join('.')
-    for (const entry of config().version_files ?? []) {
-        const original = readFileSync(entry.path, 'utf8')
-        const data = JSON.parse(original)
-        for (const key of entry.keys) {
-            const segments = key.split('.')
-            let target = data
-            for (const segment of segments.slice(0, -1)) target = target[segment]
-            target[segments.at(-1)] = normalized
-        }
-        if (entry.keys.includes('release_version')) {
-            const sha = git('rev-parse', '--short', 'HEAD')
-            const fields = config().branch_workflow ? preparedVersionMetadata(normalized) : { display_version: `${normalized} (${sha})`, image_version: `${normalized}-${sha}`, commit: sha,
-                commit_date: git('log', '-1', '--date=iso-strict', '--format=%cI') }
-            for (const [key, value] of Object.entries(fields)) if (Object.hasOwn(data, key)) data[key] = value
-        }
-        writeFileSync(entry.path, JSON.stringify(data, null, original.match(/\n( +)"/)?.[1].length ?? 4) + '\n')
-    }
-    for (const entry of config().version_text_files ?? []) {
-        const original = readFileSync(entry.path, 'utf8')
+    if (entry.pattern) {
         const pattern = new RegExp(entry.pattern, 'gm')
         const matches = [...original.matchAll(pattern)]
         if (matches.length !== 1 || matches[0].length !== 3) throw new Error(`Expected one version declaration in ${entry.path}`)
-        writeFileSync(entry.path, original.replace(pattern, (_match, before, after) => before + normalized + after))
+        return original.replace(pattern, (_match, before, after) => before + normalized + after)
+    }
+    const data = JSON.parse(original)
+    for (const key of entry.keys) {
+        const segments = key.split('.')
+        let target = data
+        for (const segment of segments.slice(0, -1)) target = target[segment]
+        target[segments.at(-1)] = normalized
+    }
+    if (entry.keys.includes('release_version')) {
+        const sha = git('rev-parse', '--short', 'HEAD')
+        const fields = config().branch_workflow ? preparedVersionMetadata(normalized) : { display_version: `${normalized} (${sha})`, image_version: `${normalized}-${sha}`, commit: sha,
+            commit_date: git('log', '-1', '--date=iso-strict', '--format=%cI') }
+        for (const [key, value] of Object.entries(fields)) if (Object.hasOwn(data, key)) data[key] = value
+    }
+    return JSON.stringify(data, null, original.match(/\n( +)"/)?.[1].length ?? 4) + '\n'
+}
+
+export function syncVersion(version) {
+    const settings = config()
+    for (const entry of [...(settings.version_files ?? []), ...(settings.version_text_files ?? [])]) {
+        writeFileSync(entry.path, versionedContent(readFileSync(entry.path, 'utf8'), entry, version))
     }
 }
 
