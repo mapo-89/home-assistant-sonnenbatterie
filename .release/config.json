@@ -10,22 +10,34 @@
   "version_text_files": [
     { "path": "README.md", "pattern": "^(\\[!\\[Version\\]\\(https://img\\.shields\\.io/badge/version-)[0-9]+\\.[0-9]+\\.[0-9]+(-03a9f4\\.svg\\)\\]\\(custom_components/sonnenbatterie/manifest\\.json\\))$" }
   ],
+  "publish_ci": {
+    "workflow": "validate.yml",
+    "job": "application-validation",
+    "steps": [
+      "Install validation dependencies",
+      "Validate Python",
+      "Validate JSON and YAML",
+      "Test Home Assistant integration",
+      "Test release tooling"
+    ]
+  },
   "branch_workflow": {
     "main": "main",
     "release_prefix": "release/",
+    "prepare_label": "release-ready",
     "prepare_ci": {
       "repository": "mapo-89/home-assistant-sonnenbatterie",
       "workflows": ["validate.yml"],
       "proofs": {
         "validate.yml": {
-          "job": "validate",
+          "job": "application-validation",
           "steps": [
             "Install validation dependencies",
             "Validate Python",
             "Validate JSON and YAML",
             "Test Home Assistant integration",
             "Test release tooling",
-            "Check release pull request"
+            "Check release PR scope"
           ]
         }
       }

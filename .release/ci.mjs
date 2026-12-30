@@ -1,8 +1,11 @@
+import { setTimeout as delay } from 'node:timers/promises'
+
 function successful(run) {
     return run?.status === 'completed' && run.conclusion === 'success'
 }
 
-export async function requireGreenCi({ branch_workflow: workflow }, branch, sha, tag, request = fetch) {
+export async function requireGreenCi({ branch_workflow: workflow }, branch, sha, tag, request = fetch,
+    { waitForCompletionMs = 0, pollIntervalMs = 10000 } = {}) {
     const check = workflow?.prepare_ci
     if (!/^[\w.-]+\/[\w.-]+$/.test(check?.repository ?? '')
         || !check.workflows?.length || !/^[a-f0-9]{40}$/.test(sha)) {
@@ -24,10 +27,10 @@ export async function requireGreenCi({ branch_workflow: workflow }, branch, sha,
         const pulls = await read('/pulls', { state: 'open', head: `${owner}:${branch}`, base: workflow.main })
         if (pulls.length !== 1) throw new Error(`Expected one open release PR for ${branch}.`)
         const [pr] = pulls
-        if (pr.draft !== true || pr.head?.ref !== branch || pr.head.sha !== sha
+        if (pr.head?.ref !== branch || pr.head.sha !== sha
             || pr.base?.ref !== workflow.main || pr.head.repo?.full_name !== check.repository
             || pr.base.repo?.full_name !== check.repository) {
-            throw new Error('Push the exact implementation commit to the same-repository draft release PR first.')
+            throw new Error('Push the exact implementation commit to the same-repository release PR first.')
         }
         const main = await read(`/git/ref/heads/${encodeURIComponent(workflow.main)}`)
         if (main.object?.sha !== pr.base.sha) throw new Error('The release PR base differs from current main.')
@@ -35,6 +38,7 @@ export async function requireGreenCi({ branch_workflow: workflow }, branch, sha,
     }
 
     const pr = await currentPullRequest()
+    const deadline = Date.now() + waitForCompletionMs
     const checkedRuns = []
     for (const filename of check.workflows) {
         const proof = check.proofs?.[filename]
@@ -43,7 +47,12 @@ export async function requireGreenCi({ branch_workflow: workflow }, branch, sha,
         }
         const path = `/actions/workflows/${filename}/runs`
         const query = { branch, head_sha: sha, event: 'pull_request', per_page: '1' }
-        const { workflow_runs: [run] } = await read(path, query)
+        const latestRun = async () => (await read(path, query)).workflow_runs[0]
+        let run = await latestRun()
+        while ((!run || run.status !== 'completed') && Date.now() < deadline) {
+            await delay(Math.min(pollIntervalMs, Math.max(0, deadline - Date.now())))
+            run = await latestRun()
+        }
         if (!successful(run) || run.path !== `.github/workflows/${filename}`
             || run.event !== 'pull_request' || run.head_branch !== branch || run.head_sha !== sha
             || !run.pull_requests?.some(pull => pull.number === pr.number
@@ -61,7 +70,7 @@ export async function requireGreenCi({ branch_workflow: workflow }, branch, sha,
                 const matching = job.steps?.filter(step => step.name === name)
                 return matching?.length === 1 && successful(matching[0])
             })) {
-            throw new Error(`${filename} must pass every configured full CI step before preparation.`)
+            throw new Error(`${filename} must pass every configured full CI step.`)
         }
         checkedRuns.push({ path, query, run })
     }
@@ -78,5 +87,5 @@ export async function requireGreenCi({ branch_workflow: workflow }, branch, sha,
             throw new Error('The latest CI run changed while verifying the release. Verify the new run first.')
         }
     }
-    return pr.base.sha
+    return currentPr
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.3 - 2026-12-30
+
+### 🔧 Chores
+- Automate validated GitHub releases
+- Review release changes before version preparation
+- Prepare approved releases automatically
+
 ## v0.1.2 - 2026-12-30
 
 ### ✨ Features
